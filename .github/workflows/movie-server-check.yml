@@ -1,1 +1,24 @@
 
+name: Movie Server Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check-server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Connect to movie server
+        env:
+          MOVIE_HOST: ${{ secrets.MOVIE_ORACLE_HOST }}
+          MOVIE_USER: ${{ secrets.MOVIE_ORACLE_USER }}
+          MOVIE_KEY: ${{ secrets.MOVIE_ORACLE_SSH_KEY }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MOVIE_KEY" > ~/.ssh/movie_key
+          chmod 600 ~/.ssh/movie_key
+          ssh -o StrictHostKeyChecking=accept-new \
+            -i ~/.ssh/movie_key \
+            "$MOVIE_USER@$MOVIE_HOST" \
+            'hostname; ls -ld /home/opc/ai-movie-maker'
