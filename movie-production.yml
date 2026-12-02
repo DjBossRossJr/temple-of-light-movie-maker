@@ -1,1 +1,49 @@
+name: Movie Production Preflight
 
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect-movie:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Connect and inspect movie project
+        env:
+          MOVIE_HOST: ${{ secrets.MOVIE_ORACLE_HOST }}
+          MOVIE_USER: ${{ secrets.MOVIE_ORACLE_USER }}
+          MOVIE_KEY: ${{ secrets.MOVIE_ORACLE_SSH_KEY }}
+
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          printf '%s\n' "$MOVIE_KEY" > ~/.ssh/movie_key
+          chmod 600 ~/.ssh/movie_key
+
+          ssh -o StrictHostKeyChecking=accept-new \
+            -i ~/.ssh/movie_key \
+            "$MOVIE_USER@$MOVIE_HOST" 'bash -s' <<'REMOTE'
+          set -e
+          cd /home/opc/ai-movie-maker
+
+          echo "TEMPLE OF LIGHT PRODUCTION CHECK"
+          echo "Checking existing movie files..."
+
+          echo "Production scripts:"
+          find . -maxdepth 3 -type f \( \
+            -name 'motion_pipeline.py' -o \
+            -name 'finish_temple_of_light.py' -o \
+            -name 'run_local_motorizer.py' \
+          \) -print
+
+          echo "Video and audio assets:"
+          find media -type f \( \
+            -iname '*.mp4' -o \
+            -iname '*.mp3' \
+          \) -print 2>/dev/null | head -80
+
+          echo "Production directory:"
+          ls -ld media media/outputs media/motion_scenes 2>/dev/null || true
+
+          echo "INSPECTION COMPLETE"
+          REMOTE
